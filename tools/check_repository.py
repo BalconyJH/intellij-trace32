@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +115,38 @@ def check_archive(data: bytes, name: str, *, depth: int = 0) -> list[str]:
     return problems
 
 
+def check_plugin_metadata(data: bytes, name: str, properties: dict[str, str]) -> list[str]:
+    descriptors = []
+    with zipfile.ZipFile(io.BytesIO(data)) as distribution:
+        for entry in distribution.infolist():
+            if not re.fullmatch(r"[^/]+/lib/[^/]+\.jar", entry.filename):
+                continue
+            with zipfile.ZipFile(io.BytesIO(distribution.read(entry))) as library:
+                for resource in library.infolist():
+                    if resource.filename == "META-INF/plugin.xml":
+                        descriptors.append(library.read(resource))
+    if len(descriptors) != 1:
+        return [f"{name}: expected-one-plugin-descriptor"]
+    try:
+        plugin = ET.fromstring(descriptors[0])
+    except ET.ParseError:
+        return [f"{name}: malformed-plugin-descriptor"]
+
+    problems = []
+    if plugin.findtext("id") != "io.github.balconyjh.trace32":
+        problems.append(f"{name}: unexpected-plugin-id")
+    if plugin.findtext("version") != properties["pluginVersion"]:
+        problems.append(f"{name}: unexpected-plugin-version")
+    platform = plugin.find("idea-version")
+    if (
+        platform is None
+        or platform.get("since-build") != properties["pluginSinceBuild"]
+        or platform.get("until-build") != properties["pluginUntilBuild"]
+    ):
+        problems.append(f"{name}: unexpected-plugin-build-range")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact", type=Path, help="Also audit a plugin ZIP, including nested JARs.")
@@ -121,7 +154,15 @@ def main() -> int:
     problems, count = check_source(ROOT)
     if args.artifact:
         try:
-            problems.extend(check_archive(args.artifact.read_bytes(), args.artifact.name))
+            data = args.artifact.read_bytes()
+            archive_problems = check_archive(data, args.artifact.name)
+            problems.extend(archive_problems)
+            if not archive_problems:
+                lines = (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines()
+                properties = dict(
+                    line.split("=", 1) for line in lines if "=" in line and not line.lstrip().startswith(("#", "!"))
+                )
+                problems.extend(check_plugin_metadata(data, args.artifact.name, properties))
         except (OSError, zipfile.BadZipFile) as error:
             problems.append(f"{args.artifact.name}: cannot-audit-archive ({type(error).__name__})")
     if problems:

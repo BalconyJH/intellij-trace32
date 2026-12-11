@@ -45,6 +45,9 @@ and license notices. Tests, compiler dependencies, and `t32ls` are excluded.
 Install the ZIP using **Settings > Plugins > Install Plugin from Disk**.
 
 The default SDK is the public CLion build configured by `platformVersion`.
+On Windows, if `buildSearchableOptions` reports that the CLion backend cannot
+load a DLL because its path is too long, set `GRADLE_USER_HOME` to a short
+physical directory before invoking the wrapper.
 To use an existing installation, set `CLION_HOME` locally and pass it explicitly:
 
 ```powershell
@@ -132,10 +135,9 @@ server, and calls the [plugin verification workflow](../.github/workflows/sdk-bu
 That workflow runs plugin tests, builds the ZIP, runs Plugin Verifier, and audits
 the archive. It can also run manually.
 
-The [tag workflow](../.github/workflows/release.yml) requires a tag matching the
-Gradle project version and uploads the verified ZIP with a SHA-256 file. It does
-not publish to GitHub Releases or JetBrains Marketplace. Hosted workflow results
-must be reviewed independently of local runs.
+Pushing a version tag starts the [release workflow](../.github/workflows/release.yml).
+It builds the local install ZIP and its SHA-256 sidecar. Once the full CI suite
+passes, the same run submits that ZIP to Marketplace for review.
 
 See [verification](verification.md) for recorded evidence and
 [releasing](releasing.md) for release preparation.

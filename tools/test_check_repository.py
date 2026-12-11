@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from check_repository import AUTHOR_EMAIL, WRAPPER_PATH, check_archive, check_source, issues_in_text
+from check_repository import AUTHOR_EMAIL, WRAPPER_PATH, check_archive, check_plugin_metadata, check_source, issues_in_text
 
 
 def archive(entries):
@@ -85,6 +85,29 @@ class PublicationChecks(unittest.TestCase):
     def test_test_classes_and_extra_runtime_are_rejected(self):
         for name in ("ExampleTest.class", "kotlin/Unit.class"):
             self.assertTrue(check_archive(archive({name: b"class data"}), "plugin.jar"))
+
+    def test_packaged_metadata_matches_the_release_configuration(self):
+        properties = {"pluginVersion": "1.2.3", "pluginSinceBuild": "263", "pluginUntilBuild": "263.*"}
+        descriptor = (
+            '<idea-plugin><id>io.github.balconyjh.trace32</id><version>1.2.3</version>'
+            '<idea-version since-build="263" until-build="263.*"/></idea-plugin>'
+        )
+        for xml, expected in (
+            (descriptor, []),
+            (descriptor.replace("trace32", "other"), ["plugin.zip: unexpected-plugin-id"]),
+            (descriptor.replace("1.2.3", "1.2.2"), ["plugin.zip: unexpected-plugin-version"]),
+            (descriptor.replace("263.*", "264.*"), ["plugin.zip: unexpected-plugin-build-range"]),
+            ("<", ["plugin.zip: malformed-plugin-descriptor"]),
+        ):
+            with self.subTest(expected=expected):
+                data = archive({"toolkit/lib/main.jar": archive({"META-INF/plugin.xml": xml})})
+                self.assertEqual(check_plugin_metadata(data, "plugin.zip", properties), expected)
+
+    def test_missing_or_ambiguous_packaged_descriptor_is_rejected(self):
+        jar = archive({"META-INF/plugin.xml": "<idea-plugin/>"})
+        for entries in ({}, {"toolkit/lib/main.jar": jar, "toolkit/lib/extra.jar": jar}):
+            self.assertEqual(check_plugin_metadata(archive(entries), "plugin.zip", {}),
+                             ["plugin.zip: expected-one-plugin-descriptor"])
 
 
 if __name__ == "__main__":

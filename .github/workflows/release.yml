@@ -1,16 +1,59 @@
-name: Package a tagged release
+name: Local install ZIP and Marketplace release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# Generates workflow artifacts after Gradle tests and Plugin Verifier pass.
-# GitHub Releases and Marketplace publication are separate maintainer actions.
 jobs:
-  package:
-    uses: ./.github/workflows/sdk-build.yml
+  preflight:
+    if: github.event_name != 'push' || !github.event.deleted
+    uses: ./.github/workflows/ci.yml
     with:
       release_tag: ${{ github.ref_name }}
+
+  publish:
+    name: Submit verified ZIP to Marketplace
+    needs: preflight
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace
+    concurrency:
+      group: marketplace-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Download this run's verified distribution
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: trace32-toolkit
+          path: distribution
+      - name: Verify the ZIP against the build job's digest
+        working-directory: distribution
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          EXPECTED_SHA256: ${{ needs.preflight.outputs.plugin_sha256 }}
+        run: |
+          archive="trace32-toolkit-${RELEASE_TAG#v}.zip"
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$archive" | sha256sum --check --strict
+      - name: Upload the stable update
+        working-directory: distribution
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          : "${PUBLISH_TOKEN:?Configure PUBLISH_TOKEN in the marketplace environment}"
+          status=$(curl --silent --show-error --fail-with-body \
+            --output "$RUNNER_TEMP/marketplace-response.txt" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $PUBLISH_TOKEN" \
+            --form-string 'xmlId=io.github.balconyjh.trace32' \
+            --form "file=@trace32-toolkit-${RELEASE_TAG#v}.zip" \
+            https://plugins.jetbrains.com/api/updates/upload)
+          [[ "$status" == 2?? ]] || { echo "Marketplace returned HTTP $status"; exit 1; }
+          echo "Submitted $RELEASE_TAG to Marketplace for review."
