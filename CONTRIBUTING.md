@@ -16,7 +16,7 @@ Keep language editing separate from target control. Adding a command to completi
 4. Update documentation and the unreleased changelog when user-visible behavior changes.
 5. Open a pull request explaining the problem, resulting behavior, and verification performed. Identify any checks you could not run.
 
-The production implementation is Kotlin. JUnit tests may use Java or Kotlin. Keep the `practice-core` module independent of IntelliJ APIs, and put platform integration in `intellij-plugin`. Test fixtures must be self-contained and synthetic; do not depend on another checkout, a specific board, a probe, or an installed Lauterbach TRACE32® session.
+The plugin, language core, and JUnit tests are written in Kotlin. Keep the `practice-core` module independent of IntelliJ APIs, and put platform integration in `intellij-plugin`. Test fixtures must be self-contained and synthetic; do not depend on another checkout, a specific board, a probe, or an installed Lauterbach TRACE32® session.
 
 ## Repository hygiene
 

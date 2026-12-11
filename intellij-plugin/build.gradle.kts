@@ -41,11 +41,6 @@ kotlin {
     }
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
-    options.encoding = "UTF-8"
-}
-
 intellijPlatform {
     projectName = "trace32-toolkit"
     pluginConfiguration {

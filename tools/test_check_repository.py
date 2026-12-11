@@ -25,7 +25,7 @@ class PublicationChecks(unittest.TestCase):
 
     def test_private_profile_path_is_rejected_in_tests_too(self):
         path = "C:" + "\\Users\\example-person\\project"
-        for name in ("src/test/Example.java", "practice-core/src/test/Example.java", "intellij-plugin/src/test/Example.java"):
+        for name in ("src/test/kotlin/Example.kt", "practice-core/src/test/kotlin/Example.kt", "intellij-plugin/src/test/kotlin/Example.kt"):
             self.assertIn("user-home-path", issues_in_text(name, path)[0])
 
     def test_unix_profile_path_is_rejected(self):
@@ -34,9 +34,9 @@ class PublicationChecks(unittest.TestCase):
 
     def test_synthetic_platform_paths_are_allowed_only_in_tests(self):
         path = "C:" + "/project/script.cmm"
-        for name in ("src/test/Example.java", "practice-core/src/test/Example.java", "intellij-plugin/src/test/Example.java"):
+        for name in ("src/test/kotlin/Example.kt", "practice-core/src/test/kotlin/Example.kt", "intellij-plugin/src/test/kotlin/Example.kt"):
             self.assertEqual(issues_in_text(name, path), [])
-        for name in ("README.md", "intellij-plugin/src/main/Example.kt", "arbitrary/src/test/Example.java"):
+        for name in ("README.md", "intellij-plugin/src/main/kotlin/Example.kt", "arbitrary/src/test/kotlin/Example.kt"):
             self.assertTrue(issues_in_text(name, path))
 
     def test_only_the_exact_verified_wrapper_binary_is_allowed(self):

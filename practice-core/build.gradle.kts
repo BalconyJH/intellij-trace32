@@ -23,11 +23,6 @@ kotlin {
     }
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
-    options.encoding = "UTF-8"
-}
-
 tasks.processTestResources {
     from(rootProject.layout.projectDirectory.dir("examples")) {
         into("examples")

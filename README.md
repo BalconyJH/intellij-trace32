@@ -60,24 +60,9 @@ Customize colors under **Settings > Editor > Color Scheme > CMM Scripts**.
 
 ## Optional language server
 
-The plugin includes the LSP integration code. The `t32ls` executable is installed separately, and LSP is disabled by default for new projects.
+For cross-file navigation, install `t32ls`. Under **Settings > Languages & Frameworks > CMM Scripts**, enable the server and choose its executable. [Installation and configuration](docs/lsp.md)
 
-On Windows, run the installer from the repository root to download and verify the pinned server release:
-
-```powershell
-.\tools\t32ls-install.ps1
-```
-
-Then open **Settings > Languages & Frameworks > CMM Scripts**:
-
-1. Enable the language server.
-2. Select the executable path reported by the installer. Set **Protocol trace** to `messages` or `verbose` when diagnosing the server.
-3. Optionally set the system (`~~`) and temporary (`~~~`) directories. Choose **Use project root** for the current project, enter a relative path such as `scripts`, or browse to a directory.
-4. Apply the settings and open a script.
-
-`~~~~` resolves to the current script directory. Directory settings also support native path completion and navigation when LSP is disabled.
-
-See [LSP setup and troubleshooting](docs/lsp.md) for capabilities, protocol checks, and configuration details. The language server analyzes scripts; it does not provide debugger or target-control functionality.
+The same settings page lets you map `~~` and `~~~` to script directories for native path completion and navigation. Choose **Use project root** to resolve a prefix from the project root. `~~~~` always uses the current script directory.
 
 ## Editing t32mcp configuration
 
@@ -87,27 +72,7 @@ The editor also recognizes custom host and manifest filenames by their top-level
 
 ## Build and develop
 
-Set `JAVA_HOME` to a full **JDK 25** and open the repository root as a Gradle project. The checked-in Gradle Wrapper downloads the pinned build tools and configured CLion SDK.
-
-Run tests, package the plugin, and verify API compatibility:
-
-```shell
-./gradlew :practice-core:test :intellij-plugin:check
-./gradlew :intellij-plugin:buildPlugin
-./gradlew :intellij-plugin:verifyPlugin
-```
-
-In Windows PowerShell, replace `./gradlew` with `.\gradlew.bat`. The plugin ZIP is generated under `intellij-plugin/build/distributions/`.
-
-Launch a separate CLion development sandbox with the plugin installed:
-
-```shell
-./gradlew :intellij-plugin:runIde
-```
-
-The project has two modules: `practice-core` contains the IDE-independent scanner, semantic model, and catalog; `intellij-plugin` contains editor integration, settings, and LSP support.
-
-CI runs core tests on Linux and Windows, plugin tests on Windows, real `t32ls` protocol checks, Plugin Verifier, and repository and archive checks. See the [development guide](docs/development.md) for local SDK configuration, test commands, and manual IDE acceptance checks.
+Set `JAVA_HOME` to a full **JDK 25**. From the repository root, run `./gradlew :intellij-plugin:runIde` to open a CLion sandbox with the plugin installed. On Windows, use `.\gradlew.bat`. [Build, test, and package the plugin](docs/development.md#build-and-package)
 
 ## Documentation
 

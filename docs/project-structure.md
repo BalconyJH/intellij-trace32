@@ -19,13 +19,13 @@ intellij-trace32/
   practice-core/
     build.gradle.kts
     src/main/kotlin/
-    src/test/java/
+    src/test/kotlin/
     src/test/resources/corpus/
   intellij-plugin/
     build.gradle.kts
     src/main/kotlin/
     src/main/resources/
-    src/test/java/
+    src/test/kotlin/
   tools/
   examples/
   docs/
@@ -42,34 +42,8 @@ intellij-trace32/
 | `tools` | Publication checks and separate language-server provisioning/protocol checks |
 
 The plugin module depends on the core. The core has no IntelliJ dependency.
-Its tests run without an IDE SDK, while plugin tests use the platform test
-framework. Java tests intentionally remain supported alongside production Kotlin.
-
-Two modules match the current implementation. Additional runtime or debugger
-modules should be introduced with those features. Shared convention plugins in
-`build-logic` become useful when multiple modules repeat meaningful build logic;
-this project does not need that extra layer yet.
-
-## Build lifecycle
-
-Use `:practice-core:test` for independent language tests,
-`:intellij-plugin:check` for plugin checks, `:intellij-plugin:buildPlugin` for the
-installable ZIP, `:intellij-plugin:runIde` for a development sandbox, and
-`:intellij-plugin:verifyPlugin` for IDE API compatibility verification.
-
-The current build replaces the former manual compiler, SDK-fetch, archive,
-smoke-launch, and active-profile installation scripts. The auxiliary `t32ls`
-installer remains separate because the language server is optional and is not
-part of the plugin distribution.
-
-Normal builds resolve the configured public CLion SDK. Developers can supply a
-local SDK through `localPlatformPath`; those results must identify the selected
-build. No machine-specific SDK or credential setting belongs in tracked source.
-
-The publication guard recognizes module-local fixtures and excludes nested
-build output. It permits only the exact, checksum-verified Gradle wrapper JAR as
-a source binary. The CI wrapper-validation action independently checks wrapper
-provenance.
+Core tests run without an IDE SDK. Plugin integration tests use the IntelliJ
+Platform test framework.
 
 ## Upstream references
 
