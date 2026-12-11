@@ -27,6 +27,7 @@ dependencies {
         } else {
             clion(platformVersion)
         }
+        bundledPlugin("com.intellij.modules.json")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier(libs.versions.plugin.verifier)
     }

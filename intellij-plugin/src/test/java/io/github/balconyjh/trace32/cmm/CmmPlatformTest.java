@@ -15,7 +15,9 @@ import com.intellij.openapi.extensions.PluginId;
 import com.intellij.openapi.fileTypes.FileTypeRegistry;
 import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.options.ConfigurationException;
 import com.intellij.openapi.roots.ModuleRootManager;
+import com.intellij.openapi.ui.TextFieldWithBrowseButton;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiElement;
@@ -33,15 +35,23 @@ import com.intellij.testFramework.fixtures.TempDirTestFixture;
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl;
 import com.intellij.testFramework.utils.parameterInfo.MockCreateParameterInfoContext;
 import com.intellij.testFramework.utils.parameterInfo.MockUpdateParameterInfoContext;
+import com.intellij.ui.components.ActionLink;
 import com.intellij.util.indexing.FindSymbolParameters;
+import com.intellij.util.ui.UIUtil;
+import com.jetbrains.jsonSchema.ide.JsonSchemaService;
 import io.github.balconyjh.trace32.cmm.core.CmmScanner;
 import io.github.balconyjh.trace32.cmm.lsp.CmmLspClientDescriptor;
+import io.github.balconyjh.trace32.cmm.lsp.CmmLspIntegrationProvider;
+import io.github.balconyjh.trace32.config.T32ConfigFileType;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.swing.JCheckBox;
 
 /** Real platform fixtures exercise plugin registration, editors, PSI edits, and file indexes. */
 public final class CmmPlatformTest extends BasePlatformTestCase {
@@ -98,6 +108,62 @@ public final class CmmPlatformTest extends BasePlatformTestCase {
             assertSame(name, CmmFileType.INSTANCE, FileTypeRegistry.getInstance().getFileTypeByFileName(name));
         }
         assertEquals("//", LanguageCommenters.INSTANCE.forLanguage(CmmLanguage.INSTANCE).getLineCommentPrefix());
+    }
+
+    public void testT32StartupFileDetection() throws Exception {
+        var type = T32ConfigFileType.INSTANCE;
+        assertSame(type, FileTypeRegistry.getInstance().getFileTypeByFileName("config.t32"));
+        for (String name : List.of("arm.t32", "SIM.T32")) {
+            var file = myFixture.getTempDirFixture().createFile(name, "; generated\n\nOS=\nID=sample\n\nPBI=SIM\n");
+            assertSame(name, type, file.getFileType());
+            myFixture.configureFromExistingVirtualFile(file);
+            assertSame(type.getLanguage(), myFixture.getFile().getLanguage());
+            assertFalse(CmmLspIntegrationProvider.supports(file));
+        }
+        var include = myFixture.getTempDirFixture().createFile("nested.t32", "$INCLUDE shared.cfg\n");
+        assertSame(type, include.getFileType());
+        for (String name : List.of("license.t32", "other.t32", "settings.txt")) {
+            var file = myFixture.getTempDirFixture().createFile(name, name.equals("other.t32") ? "unrelated data\n" : "OS=\n");
+            assertNotSame(name, type, file.getFileType());
+        }
+    }
+
+    public void testT32StartupHighlightingAndComments() {
+        String text = "; comment\r\nOS=\r\nSYS=${T32SYS}/path;a=b\r\n\r\n$INCLUDE ${1}\r\n";
+        var type = T32ConfigFileType.INSTANCE;
+        var highlighter = SyntaxHighlighterFactory.getSyntaxHighlighter(type.getLanguage(), getProject(), null);
+        var lexer = highlighter.getHighlightingLexer();
+        lexer.start(text);
+        var tokens = new ArrayList<String>();
+        while (lexer.getTokenType() != null) {
+            if (lexer.getTokenType() != com.intellij.psi.TokenType.WHITE_SPACE) {
+                tokens.add(lexer.getTokenType() + ":" + lexer.getTokenText());
+                assertTrue(highlighter.getTokenHighlights(lexer.getTokenType()).length > 0);
+            }
+            var restarted = highlighter.getHighlightingLexer();
+            restarted.start(text, lexer.getTokenStart(), text.length(), lexer.getState());
+            assertEquals(lexer.getTokenType(), restarted.getTokenType());
+            assertEquals(lexer.getTokenEnd(), restarted.getTokenEnd());
+            lexer.advance();
+        }
+        assertContainsElements(tokens, "T32_COMMENT:; comment", "T32_SECTION:OS", "T32_KEY:SYS",
+                "T32_PARAMETER:${T32SYS}", "T32_VALUE:/path;a=b", "T32_DIRECTIVE:$INCLUDE", "T32_PARAMETER:${1}");
+        myFixture.configureByText("config.t32", "OS=\n  ID=<caret>sample\n");
+        myFixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE);
+        assertTrue(myFixture.getEditor().getDocument().getText().startsWith("OS=\n;"));
+    }
+
+    public void testT32StartupSectionCompletion() {
+        myFixture.configureByText("config.t32", "RCL=NETTCP\n; still in RCL\n<caret>\n");
+        myFixture.complete(CompletionType.BASIC, 1);
+        assertContainsElements(myFixture.getLookupElementStrings(), "PORT", "REMOTEHOSTDENY");
+        assertFalse(myFixture.getLookupElementStrings().contains("SYS"));
+        myFixture.configureByText("config.t32", "OS=\nID=project\n\n; section starts here\n<caret>");
+        myFixture.complete(CompletionType.BASIC, 1);
+        assertContainsElements(myFixture.getLookupElementStrings(), "PBI", "RCL", "SCREEN");
+        myFixture.configureByText("config.t32", "RCL=NE<caret>");
+        myFixture.complete(CompletionType.BASIC, 1);
+        assertContainsElements(myFixture.getLookupElementStrings(), "NETTCP", "NETASSIST");
     }
 
     public void testRegisteredHighlightingAndDiagnostics() {
@@ -283,6 +349,74 @@ public final class CmmPlatformTest extends BasePlatformTestCase {
         assertCompletion("DO \"~~/chi<caret>", "child.cmm", true);
     }
 
+    public void testProjectRelativeDirectoriesAcrossIdeFeatures() {
+        var project = getProject();
+        var base = Path.of(project.getBasePath());
+        var child = (CmmFile) myFixture.addFileToProject("sdk/target.cmm", "ENDDO\n");
+        var parent = (CmmFile) myFixture.addFileToProject("scripts/parent.cmm", "DO ~~~/target.cmm\n");
+        var sdk = child.getVirtualFile().getParent();
+        var settings = CmmSettings.getInstance(project);
+        settings.setSystemDirectory(".");
+        settings.setTemporaryDirectory(base.relativize(sdk.toNioPath()).toString());
+        assertEquals(base, Path.of(CmmReferences.expandedPath(parent, "~~")));
+        assertEquals(parent.getVirtualFile().getParent().getPath(), CmmReferences.expandedPath(parent, "~~~~"));
+        assertEquals(child, CmmReferences.resolvePath(parent, "~~~/target"));
+        assertCompletion("DO \"~~~/tar<caret>", "target.cmm", true);
+        IndexingTestUtil.waitUntilIndexesAreReady(project);
+        assertEquals(child.getVirtualFile(), CmmCallHierarchyQueries.callees(parent).getFirst().getFile());
+        assertEquals(parent.getVirtualFile(), CmmCallHierarchyQueries.callers(child,
+                GlobalSearchScope.fileScope(project, parent.getVirtualFile())).getFirst().getFile());
+        var args = new CmmLspClientDescriptor(project).createCommandLine().getParametersList().getList();
+        assertContainsElements(args, "--t32SystemDir=" + project.getBasePath(), "--t32TempDir=" + sdk.getPath());
+        settings.setTemporaryDirectory("");
+        assertNull(CmmReferences.resolvePath(parent, "~~~/target"));
+        assertFalse(new CmmLspClientDescriptor(project).createCommandLine().getParametersList()
+                .getList().stream().anyMatch(it -> it.startsWith("--t32TempDir=")));
+    }
+
+    public void testDirectoryChooserUsesPortableProjectPaths() {
+        var paths = CmmScriptDirectory.INSTANCE;
+        var base = Path.of(myFixture.getTempDirFixture().getFile("").getPath());
+        var sdk = base.resolve("shared scripts").resolve("sdk");
+        var external = base.resolveSibling("external");
+        assertEquals(".", paths.fromSelection(base.toString(), base));
+        assertEquals("shared scripts/sdk", paths.fromSelection(base.toString(), sdk));
+        assertEquals(external, Path.of(paths.fromSelection(base.toString(), external)));
+        assertEquals(sdk, paths.resolve(base.toString(), "$PROJECT_DIR$/shared scripts/sdk"));
+        assertEquals(external, paths.resolve(null, external.toString()));
+        assertNull(paths.resolve(null, "sdk"));
+        assertNull(paths.resolve(base.toString(), ""));
+    }
+
+    public void testT32McpJsonEditorAssociationsAndCompletion() {
+        var plugin = PluginManagerCore.getPlugin(PluginId.getId("io.github.balconyjh.trace32"));
+        com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess.allowRootAccess(
+                getTestRootDisposable(), plugin.getPluginPath().toString());
+        var service = JsonSchemaService.Impl.get(getProject());
+        for (var pair : new String[][] {
+                {"t32mcp.config.json", "host"}, {"t32mcp.config.example.json", "host"},
+                {"t32mcp.repo.json", "repo"}, {"t32mcp.target.json", "target"}}) {
+            var file = myFixture.addFileToProject(pair[0], "{}");
+            assertTrue(service.getSchemaFilesForFile(file.getVirtualFile()).stream()
+                    .anyMatch(schema -> schema.getName().equals(pair[1] + ".schema.json")));
+        }
+        var custom = myFixture.addFileToProject("deployment.json", "{\"schema\":\"t32mcp.host/v1\"}");
+        assertNotNull(service.getSchemaObject(custom).getPropertyByName("repositories"));
+        var mismatch = myFixture.addFileToProject("invalid/t32mcp.repo.json", "{\"schema\":\"t32mcp.host/v1\"}");
+        assertNotNull(service.getSchemaObject(mismatch).getPropertyByName("repo_id"));
+        var target = myFixture.addFileToProject("target.json", "{\"per_support\":\"auto\"}");
+        assertEquals("target.schema.json", service.getDynamicSchemaForFile(target).getName());
+        assertNull(service.getDynamicSchemaForFile(myFixture.addFileToProject("ordinary.json", "{}")));
+        var manifest = myFixture.addFileToProject("editor/t32mcp.repo.json",
+                "{\"schema\":\"t32mcp.repo/v1\",\"plugin\":{<caret>}}");
+        myFixture.configureFromExistingVirtualFile(manifest.getVirtualFile());
+        var manifestSchema = service.getSchemaObject(myFixture.getFile());
+        assertNotNull("Editor must load the bundled manifest schema", manifestSchema);
+        assertNotNull(manifestSchema.getPropertyByName("plugin").getPropertyByName("command"));
+        myFixture.complete(CompletionType.BASIC, 2);
+        assertContainsElements(myFixture.getLookupElementStrings(), "\"protocol\"", "\"command\"");
+    }
+
     public void testNavigateSymbolReadsRealFileIndex() {
         var file = myFixture.addFileToProject("symbols.cmm", "PRIVATE &indexed\nentry:\nENDDO\n");
         IndexingTestUtil.waitUntilIndexesAreReady(getProject());
@@ -327,6 +461,115 @@ public final class CmmPlatformTest extends BasePlatformTestCase {
                 GlobalSearchScope.fileScope(getProject(), other.getVirtualFile())).size());
         assertEquals(parent.getVirtualFile(), CmmCallHierarchyQueries.callers(child,
                 GlobalSearchScope.fileScope(getProject(), parent.getVirtualFile())).getFirst().getFile());
+    }
+
+    public void testRenderSettingsPreview() throws Exception {
+        for (int width : new int[]{700, 480}) {
+            var form = new CmmSettingsConfigurable(getProject());
+            try {
+                var panel = form.createComponent();
+                form.reset();
+                var frame = new javax.swing.JPanel(new java.awt.BorderLayout());
+                frame.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 18, 16, 18));
+                frame.add(panel, java.awt.BorderLayout.NORTH);
+                frame.setSize(width, frame.getPreferredSize().height + 12);
+                UIUtil.uiTraverser(frame).preOrderDfsTraversal().filter(java.awt.Container.class)
+                        .forEach(java.awt.Container::doLayout);
+                for (var link : UIUtil.findComponentsOfType(panel, ActionLink.class)) {
+                    var bounds = javax.swing.SwingUtilities.convertRectangle(link.getParent(), link.getBounds(), frame);
+                    assertTrue("Link outside settings preview at " + width + "px: " + link.getText() + " " + bounds,
+                            bounds.width > 0 && frame.getBounds().contains(bounds));
+                }
+                var image = new java.awt.image.BufferedImage(width, frame.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                var graphics = image.createGraphics();
+                graphics.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                frame.printAll(graphics);
+                graphics.dispose();
+                var previewDirectory = System.getenv("TRACE32_PREVIEW_DIR");
+                var dir = previewDirectory == null
+                        ? java.nio.file.Files.createTempDirectory("trace32-settings-preview")
+                        : java.nio.file.Files.createDirectories(java.nio.file.Path.of(previewDirectory));
+                javax.imageio.ImageIO.write(image, "png", dir.resolve("settings-" + width + ".png").toFile());
+            } finally {
+                form.disposeUIResources();
+            }
+        }
+    }
+
+    public void testSettingsFormValidatesBeforeSavingAndRestoresSavedPaths() {
+        var settings = CmmSettings.getInstance(getProject());
+        settings.setServerExecutable("previous-t32ls");
+        var changes = new AtomicInteger();
+        getProject().getMessageBus().connect(getTestRootDisposable()).subscribe(CmmSettings.TOPIC, changes::incrementAndGet);
+        var form = new CmmSettingsConfigurable(getProject());
+        try {
+            var panel = form.createComponent();
+            form.reset();
+            var toggle = UIUtil.findComponentOfType(panel, JCheckBox.class);
+            var paths = UIUtil.findComponentsOfType(panel, TextFieldWithBrowseButton.class);
+            var trace = UIUtil.findComponentOfType(panel, javax.swing.JComboBox.class);
+            assertEquals("CMM Scripts", form.getDisplayName());
+            assertNotNull(trace);
+            assertFalse(trace.isEnabled());
+            assertNotNull(toggle);
+            assertEquals(3, paths.size());
+            var system = paths.get(0);
+            var temporary = paths.get(1);
+            var executable = paths.get(2);
+            assertTrue(system.isEnabled());
+            assertTrue(temporary.isEnabled());
+            assertFalse(executable.isEnabled());
+            assertEquals("previous-t32ls", executable.getText());
+            assertFalse(form.isModified());
+
+            var root = myFixture.getTempDirFixture().getFile("").getPath();
+            system.setText("  " + root + "  ");
+            toggle.doClick();
+            assertTrue(executable.isEnabled());
+            assertThrows(ConfigurationException.class, form::apply);
+            assertFalse(settings.getLspEnabled());
+            assertEquals("", settings.getSystemDirectory());
+
+            toggle.doClick();
+            temporary.setText(root + "/missing");
+            assertThrows(ConfigurationException.class, form::apply);
+            assertEquals(0, changes.get());
+            temporary.setText("");
+            form.apply();
+            assertEquals(root, settings.getSystemDirectory());
+            assertEquals("previous-t32ls", settings.getServerExecutable());
+            assertFalse(form.isModified());
+            form.apply();
+            assertEquals(1, changes.get());
+
+            system.setText("");
+            toggle.doClick();
+            form.reset();
+            assertEquals(root, system.getText());
+            assertFalse(toggle.isSelected());
+            assertFalse(executable.isEnabled());
+            assertFalse(form.isModified());
+
+            var links = UIUtil.findComponentsOfType(panel, ActionLink.class).stream()
+                    .filter(link -> link.getText().equals("Use project root")).toList();
+            assertEquals(2, links.size());
+            links.get(1).doClick();
+            assertEquals(".", temporary.getText());
+            assertEquals(root, system.getText());
+            assertEquals("", settings.getTemporaryDirectory());
+            form.apply();
+            assertEquals(".", settings.getTemporaryDirectory());
+            toggle.doClick();
+            assertTrue(trace.isEnabled());
+            trace.setSelectedItem("verbose");
+            executable.setText(myFixture.addFileToProject("bin/server", "").getVirtualFile().getPath());
+            form.apply();
+            assertEquals("verbose", settings.getTraceLevel());
+            assertContainsElements(new CmmLspClientDescriptor(getProject()).createCommandLine()
+                    .getParametersList().getList(), "--trace=verbose");
+        } finally {
+            form.disposeUIResources();
+        }
     }
 
     public void testSettingsAndLspCommandDescriptor() {

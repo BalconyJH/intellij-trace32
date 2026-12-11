@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "t32mcp repository manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "repo_id", "display_name", "kind", "tool_interface", "plugin"],
+  "properties": {
+    "schema": { "const": "t32mcp.repo/v1" },
+    "repo_id": { "type": "string", "pattern": "^[a-zA-Z0-9._-]{1,64}$" },
+    "display_name": { "type": "string" },
+    "kind": { "const": "mcp-plugin" },
+    "tool_interface": { "type": "string" },
+    "capabilities": { "type": "array", "items": { "type": "string" } },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "command"],
+      "properties": {
+        "protocol": { "const": "mcp-stdio" },
+        "command": { "$ref": "#/definitions/argument" },
+        "args": { "type": "array", "items": { "$ref": "#/definitions/argument" } },
+        "tool_prefix": { "type": "string", "maxLength": 64, "pattern": "^(?:[a-zA-Z0-9._-]*__)?$" },
+        "startup_timeout_ms": { "type": "integer", "minimum": 1, "default": 15000 },
+        "call_timeout_ms": { "type": "integer", "minimum": 1, "default": 900000 },
+        "max_frame_bytes": { "type": "integer", "minimum": 1, "maximum": 16777216, "default": 1048576 },
+        "allow_read_only": { "type": "boolean", "default": false }
+      }
+    }
+  },
+  "definitions": {
+    "argument": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" }
+  }
+}

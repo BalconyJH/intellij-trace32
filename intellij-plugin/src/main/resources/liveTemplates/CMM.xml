@@ -1,4 +1,4 @@
-<templateSet group="Lauterbach TRACE32® PRACTICE">
+<templateSet group="CMM Scripts">
   <template name="cmmif" value="IF $CONDITION$&#10;(&#10;  $END$&#10;)" description="PRACTICE IF block" toReformat="true" toShortenFQNames="false">
     <variable name="CONDITION" expression="" defaultValue="&quot;TRUE()&quot;" alwaysStopAt="true"/>
     <context><option name="CMM" value="true"/></context>

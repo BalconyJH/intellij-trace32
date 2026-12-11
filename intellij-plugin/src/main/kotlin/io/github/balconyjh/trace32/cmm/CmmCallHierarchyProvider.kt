@@ -93,21 +93,25 @@ object CmmCallHierarchyQueries {
     @JvmStatic fun callees(file: CmmFile): List<Call> {
         val source = file.virtualFile ?: return emptyList()
         val settings = CmmSettings.getInstance(file.project)
+        val system = settings.resolvedSystemDirectory(file.project)
+        val temporary = settings.resolvedTemporaryDirectory(file.project)
         return file.model().scriptPaths().mapNotNull { path ->
             ProgressManager.checkCanceled()
-            resolve(source, path.path(), settings)?.let { Call(it, 0) }
+            resolve(source, path.path(), system, temporary)?.let { Call(it, 0) }
         }.distinctBy { it.file }
     }
     @JvmStatic @JvmOverloads fun callers(file: CmmFile, scope: GlobalSearchScope = GlobalSearchScope.projectScope(file.project)): List<Call> {
         val target = file.virtualFile ?: return emptyList()
         if (DumbService.isDumb(file.project)) return emptyList()
         val settings = CmmSettings.getInstance(file.project)
+        val system = settings.resolvedSystemDirectory(file.project)
+        val temporary = settings.resolvedTemporaryDirectory(file.project)
         val result = LinkedHashMap<VirtualFile, Call>()
         FileBasedIndex.getInstance().processValues(CmmNavigationIndex.NAME, CmmNavigationData.CALLS_KEY, null,
             { source, entries ->
                 for (entry in entries) {
                     ProgressManager.checkCanceled()
-                    if (resolve(source, entry.value, settings) == target) {
+                    if (resolve(source, entry.value, system, temporary) == target) {
                         result[source] = Call(source, entry.offset)
                         break
                     }
@@ -116,9 +120,9 @@ object CmmCallHierarchyQueries {
             }, scope)
         return result.values.toList()
     }
-    private fun resolve(source: VirtualFile, value: String, settings: CmmSettings): VirtualFile? {
+    private fun resolve(source: VirtualFile, value: String, system: String?, temporary: String?): VirtualFile? {
         val directory = source.parent?.path ?: return null
-        val expanded = CmmNavigationData.expandedPath(directory, value, settings.systemDirectory, settings.temporaryDirectory) ?: return null
+        val expanded = CmmNavigationData.expandedPath(directory, value, system, temporary) ?: return null
         val path = FileUtil.toCanonicalPath(expanded)
         val fs = VirtualFileManager.getInstance().getFileSystem("file")
         val target = fs.findFileByPath(path) ?: if (!path.endsWith(".cmm", true) && !path.endsWith(".cmmt", true)) fs.findFileByPath("$path.cmm") else null

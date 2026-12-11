@@ -49,19 +49,22 @@ object CmmNavigationData {
     }
 
     /** Expand static roots at query time, so changing settings never leaves the content index stale. */
-    @JvmStatic fun expandedPath(directory: String, value: String, system: String, temporary: String): String? {
+    @JvmStatic fun expandedPath(directory: String, value: String, system: String?, temporary: String?): String? {
         if (value.isBlank() || '&' in value) return null
         val path = value.replace('\\', '/')
-        val parent = directory.replace('\\', '/').trimEnd('/')
-        fun root(prefix: String, location: String): String? = location.takeIf(String::isNotBlank)
-            ?.replace('\\', '/')?.trimEnd('/')?.plus(path.removePrefix(prefix))
+        val parent = directory.replace('\\', '/')
+        fun root(prefix: String, location: String?): String? {
+            if (location.isNullOrBlank()) return null
+            val base = location.replace('\\', '/')
+            return if (path == prefix) base else base.trimEnd('/') + path.removePrefix(prefix)
+        }
         return when {
-            path == "~~~~" || path.startsWith("~~~~/") -> parent + path.removePrefix("~~~~")
+            path == "~~~~" || path.startsWith("~~~~/") -> root("~~~~", parent)
             path == "~~~" || path.startsWith("~~~/") -> root("~~~", temporary)
             path == "~~" || path.startsWith("~~/") -> root("~~", system)
             path.startsWith('~') -> null
             path.startsWith('/') || Regex("^[A-Za-z]:/.*").matches(path) -> path
-            else -> "$parent/$path"
+            else -> "${parent.trimEnd('/')}/$path"
         }
     }
 }

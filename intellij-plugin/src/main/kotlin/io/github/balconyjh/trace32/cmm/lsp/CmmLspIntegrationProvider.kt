@@ -24,17 +24,17 @@ class CmmLspIntegrationProvider : LspIntegrationProvider {
     }
 }
 
-class CmmLspClientDescriptor(project: Project) : ProjectWideLspClientDescriptor(project, "Lauterbach TRACE32® PRACTICE (t32ls)") {
+class CmmLspClientDescriptor(project: Project) : ProjectWideLspClientDescriptor(project, "CMM Scripts (t32ls)") {
     override fun isSupportedFile(file: VirtualFile): Boolean = CmmLspIntegrationProvider.supports(file)
     override fun getLanguageId(file: VirtualFile): String = "practice"
 
     override fun createCommandLine(): GeneralCommandLine {
         val settings = CmmSettings.getInstance(project)
         val command = GeneralCommandLine(settings.serverExecutable)
-            .withParameters("--clientProcessId=${ProcessHandle.current().pid()}", "--trace=off")
+            .withParameters("--clientProcessId=${ProcessHandle.current().pid()}", "--trace=${settings.traceLevel}")
         project.basePath?.let { command.withWorkDirectory(it) }
-        if (settings.systemDirectory.isNotBlank()) command.addParameter("--t32SystemDir=${settings.systemDirectory}")
-        if (settings.temporaryDirectory.isNotBlank()) command.addParameter("--t32TempDir=${settings.temporaryDirectory}")
+        settings.resolvedSystemDirectory(project)?.let { command.addParameter("--t32SystemDir=$it") }
+        settings.resolvedTemporaryDirectory(project)?.let { command.addParameter("--t32TempDir=$it") }
         return command
     }
 

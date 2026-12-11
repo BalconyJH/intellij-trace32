@@ -1,128 +1,107 @@
 package io.github.balconyjh.trace32.cmm
 
+import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
-import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.options.ConfigurationException
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.Disposer
-import java.awt.BorderLayout
-import java.awt.GridBagConstraints
-import java.awt.GridBagLayout
-import java.awt.Insets
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.COLUMNS_SHORT
+import com.intellij.ui.dsl.builder.Cell
+import com.intellij.ui.dsl.builder.RightGap
+import com.intellij.ui.dsl.builder.Row
+import com.intellij.ui.dsl.builder.bindSelected
+import com.intellij.ui.dsl.builder.columns
+import com.intellij.ui.dsl.builder.panel
+import com.intellij.ui.dsl.builder.selected
+import com.intellij.ui.dsl.builder.toMutableProperty
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
-import javax.swing.JCheckBox
-import javax.swing.JComponent
-import javax.swing.JLabel
-import javax.swing.JPanel
+import kotlin.reflect.KMutableProperty0
 
-class CmmSettingsConfigurable(private val project: Project) : Configurable {
-    private var panel: JPanel? = null
-    private var enabled: JCheckBox? = null
-    private var executable: TextFieldWithBrowseButton? = null
-    private var system: TextFieldWithBrowseButton? = null
-    private var temporary: TextFieldWithBrowseButton? = null
-
-    override fun getDisplayName(): String = "Lauterbach TRACE32®"
-
-    override fun createComponent(): JComponent {
-        panel?.let { return it }
-        val fields = JPanel(GridBagLayout())
-        val toggle = JCheckBox("Enable t32ls language server for cross-file navigation and references")
-        val server = pathField(false)
-        val systemPath = pathField(true)
-        val temporaryPath = pathField(true)
-        enabled = toggle
-        executable = server
-        system = systemPath
-        temporary = temporaryPath
-        fun row(index: Int, label: String, field: JComponent) {
-            fields.add(JLabel(label), GridBagConstraints().apply {
-                gridx = 0; gridy = index; anchor = GridBagConstraints.WEST; insets = Insets(5, 0, 5, 10)
-            })
-            fields.add(field, GridBagConstraints().apply {
-                gridx = 1; gridy = index; weightx = 1.0; fill = GridBagConstraints.HORIZONTAL
-                insets = Insets(5, 0, 5, 0)
-            })
-        }
-        fields.add(toggle, GridBagConstraints().apply {
-            gridx = 0; gridy = 0; gridwidth = 2; anchor = GridBagConstraints.WEST
-            insets = Insets(0, 0, 10, 0)
-        })
-        row(1, "t32ls executable:", server)
-        row(2, "Lauterbach TRACE32® system directory (~~):", systemPath)
-        row(3, "Lauterbach TRACE32® temporary directory (~~~):", temporaryPath)
-        fields.add(JLabel("<html>The server runs locally. Native completion and editing work without it.<br>" +
-            "Install t32ls with tools/t32ls-install.ps1; select the resulting executable here.<br>" +
-            "Directory settings also apply to native script navigation and path completion.</html>"), GridBagConstraints().apply {
-            gridx = 0; gridy = 4; gridwidth = 2; anchor = GridBagConstraints.WEST
-            insets = Insets(12, 0, 0, 0)
-        })
-        toggle.addActionListener { server.isEnabled = toggle.isSelected }
-        return JPanel(BorderLayout()).also { result ->
-            result.add(fields, BorderLayout.NORTH)
-            panel = result
-            reset()
-        }
-    }
-
-    private fun pathField(directory: Boolean): TextFieldWithBrowseButton = TextFieldWithBrowseButton().apply {
-        addBrowseFolderListener(project, if (directory) FileChooserDescriptorFactory.singleDir() else FileChooserDescriptorFactory.singleFile())
-    }
-
-    override fun isModified(): Boolean {
-        if (panel == null) return false
+class CmmSettingsConfigurable(private val project: Project) : BoundConfigurable("CMM Scripts") {
+    override fun createPanel(): DialogPanel {
         val settings = CmmSettings.getInstance(project)
-        return enabled!!.isSelected != settings.lspEnabled || executable!!.text.trim() != settings.serverExecutable ||
-            system!!.text.trim() != settings.systemDirectory || temporary!!.text.trim() != settings.temporaryDirectory
+        return panel {
+            groupRowsRange("Script directories") {
+                row("System (~~):") {
+                    directoryField(settings::systemDirectory)
+                }
+                row("Temporary (~~~):") {
+                    directoryField(settings::temporaryDirectory)
+                }.rowComment("Relative paths start at the project root.")
+            }
+            groupRowsRange("Language server (t32ls)") {
+                lateinit var enabled: Cell<JBCheckBox>
+                row {
+                    enabled = checkBox("Enable t32ls").bindSelected(settings::lspEnabled).gap(RightGap.SMALL)
+                    browserLink("Installation guide", "https://github.com/BalconyJH/intellij-trace32/blob/main/docs/lsp.md#installation")
+                }.rowComment("Adds cross-file definitions, references, and semantic highlighting.")
+                row("Executable:") {
+                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile(), project)
+                        .bindPath(settings::serverExecutable)
+                        .errorOnApply("Select an existing t32ls executable file.") { field ->
+                            field.isEnabled && !isRegularFile(field.text.trim())
+                        }
+                }.enabledIf(enabled.selected)
+                row("Protocol trace:") {
+                    comboBox(CmmSettings.TRACE_LEVELS).bind(
+                        { it.item as String }, { box, value -> box.item = value }, settings::traceLevel.toMutableProperty()
+                    )
+                }.enabledIf(enabled.selected)
+            }
+        }
+    }
+
+    private fun Row.directoryField(property: KMutableProperty0<String>) {
+        val base = project.basePath
+        val field = cell(TextFieldWithBrowseButton())
+            .bindPath(property, CmmScriptDirectory::settingText)
+            .errorOnApply("Select an existing directory or leave the field empty.") {
+                it.text.isNotBlank() && CmmScriptDirectory.resolve(base, it.text)?.let(Files::isDirectory) != true
+            }.component
+        field.addActionListener {
+            val fs = LocalFileSystem.getInstance()
+            val initial = CmmScriptDirectory.resolve(base, field.text)?.let(fs::findFileByNioFile)
+                ?: base?.let(fs::findFileByPath)
+            FileChooser.chooseFile(FileChooserDescriptorFactory.singleDir(), project, field, initial) { selected ->
+                field.text = CmmScriptDirectory.fromSelection(base, selected.toNioPath())
+            }
+        }
+        link("Use project root") { field.text = "." }.enabled(base != null)
+    }
+
+    private fun Cell<TextFieldWithBrowseButton>.bindPath(
+        property: KMutableProperty0<String>,
+        readText: (String) -> String = { it.trim() }
+    ) = columns(COLUMNS_SHORT)
+        .align(AlignX.FILL)
+        .resizableColumn()
+        .bind({ readText(it.text) }, { field, value -> field.text = value }, property.toMutableProperty())
+        .applyToComponent { disposable?.let { Disposer.register(it, this) } }
+
+    private fun isRegularFile(value: String): Boolean = try {
+        value.isNotEmpty() && Files.isRegularFile(Path.of(value))
+    } catch (_: InvalidPathException) {
+        false
     }
 
     override fun apply() {
-        if (panel == null) return
-        val serverPath = executable!!.text.trim()
-        val systemPath = system!!.text.trim()
-        val temporaryPath = temporary!!.text.trim()
-        if (enabled!!.isSelected && !validPath(serverPath, false))
-            throw ConfigurationException("Select an existing t32ls executable file.")
-        if (systemPath.isNotEmpty() && !validPath(systemPath, true))
-            throw ConfigurationException("The Lauterbach TRACE32® system directory does not exist.")
-        if (temporaryPath.isNotEmpty() && !validPath(temporaryPath, true))
-            throw ConfigurationException("The Lauterbach TRACE32® temporary directory does not exist.")
-        if (!isModified()) return
-        CmmSettings.getInstance(project).apply {
-            lspEnabled = enabled!!.isSelected
-            serverExecutable = serverPath
-            systemDirectory = systemPath
-            temporaryDirectory = temporaryPath
+        val panel = createComponent() as DialogPanel
+        val error = panel.validateAll().firstOrNull { !it.okEnabled }
+        if (error != null) {
+            error.component?.requestFocusInWindow()
+            throw ConfigurationException(error.message)
         }
-        // A listener registered only in cmm-lsp.xml keeps the base plugin independent of the LSP module.
-        project.messageBus.syncPublisher(CmmSettings.TOPIC).settingsChanged()
-    }
-
-    private fun validPath(value: String, directory: Boolean): Boolean = try {
-        value.isNotBlank() && if (directory) Files.isDirectory(Path.of(value)) else Files.isRegularFile(Path.of(value))
-    } catch (_: InvalidPathException) { false }
-
-    override fun reset() {
-        if (panel == null) return
-        val settings = CmmSettings.getInstance(project)
-        enabled!!.isSelected = settings.lspEnabled
-        executable!!.text = settings.serverExecutable
-        executable!!.isEnabled = settings.lspEnabled
-        system!!.text = settings.systemDirectory
-        temporary!!.text = settings.temporaryDirectory
-    }
-
-    override fun disposeUIResources() {
-        executable?.let { Disposer.dispose(it) }
-        system?.let { Disposer.dispose(it) }
-        temporary?.let { Disposer.dispose(it) }
-        panel = null
-        enabled = null
-        executable = null
-        system = null
-        temporary = null
+        if (panel.isModified()) {
+            panel.apply()
+            project.messageBus.syncPublisher(CmmSettings.TOPIC).settingsChanged()
+        }
     }
 }

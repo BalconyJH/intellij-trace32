@@ -7,13 +7,21 @@
     syntax highlighting, contextual completion, documentation, parameter hints,
     structure and symbol navigation, static script call hierarchy, comments and folding,
     indentation formatting, local usages and rename with conflict checks.
-    Optional native LSP integration with a separately installed t32ls server.<br/><br/>
+    Optional native LSP integration with a separately installed t32ls server.
+    Startup configuration (.t32) editing includes syntax highlighting, section-aware completion and line comments.<br/><br/>
     Unofficial community project. Not affiliated with or endorsed by Lauterbach GmbH.<br/>
     TRACE32® is a registered trademark of Lauterbach GmbH.
   ]]></description>
   <depends>com.intellij.modules.platform</depends>
   <depends optional="true" config-file="cmm-lsp.xml">com.intellij.modules.lsp</depends>
+  <depends optional="true" config-file="t32mcp-json.xml">com.intellij.modules.json</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <fileType name="T32 Startup Configuration" language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigFileType" fieldName="INSTANCE" fileNames="config.t32;CONFIG.T32"/>
+    <fileTypeDetector implementation="io.github.balconyjh.trace32.config.T32ConfigDetector"/>
+    <lang.parserDefinition language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigParserDefinition"/>
+    <lang.syntaxHighlighterFactory language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigHighlighterFactory"/>
+    <lang.commenter language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigCommenter"/>
+    <completion.contributor language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigCompletion"/>
     <fileType name="Lauterbach TRACE32® PRACTICE" language="CMM" implementationClass="io.github.balconyjh.trace32.cmm.CmmFileType" fieldName="INSTANCE" extensions="cmm;CMM;cmmt;CMMT"/>
     <lang.parserDefinition language="CMM" implementationClass="io.github.balconyjh.trace32.cmm.CmmParserDefinition"/>
     <lang.syntaxHighlighterFactory language="CMM" implementationClass="io.github.balconyjh.trace32.cmm.CmmSyntaxHighlighter$Factory"/>
@@ -40,6 +48,6 @@
     <gotoSymbolContributor implementation="io.github.balconyjh.trace32.cmm.CmmSymbolContributor"/>
     <callHierarchyProvider language="CMM" implementationClass="io.github.balconyjh.trace32.cmm.CmmCallHierarchyProvider"/>
     <projectConfigurable parentId="language" id="io.github.balconyjh.trace32.cmm.settings"
-                         displayName="Lauterbach TRACE32®" instance="io.github.balconyjh.trace32.cmm.CmmSettingsConfigurable"/>
+                         displayName="CMM Scripts" instance="io.github.balconyjh.trace32.cmm.CmmSettingsConfigurable"/>
   </extensions>
 </idea-plugin>

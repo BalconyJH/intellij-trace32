@@ -5,6 +5,7 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.*
 import com.intellij.util.IncorrectOperationException
+import io.github.balconyjh.trace32.cmm.navigation.CmmNavigationData
 
 object CmmReferences {
     @JvmStatic fun forElement(element: PsiElement): Array<PsiReference> {
@@ -49,17 +50,12 @@ object CmmReferences {
 
     /** Expand only configured/static roots. Runtime macros remain unresolved. */
     @JvmStatic fun expandedPath(file: CmmFile, value: String): String? {
-        if (value.contains('&')) return null
-        val path = value.replace('\\', '/')
         val directory = file.originalFile.virtualFile?.parent?.path ?: return null
-        return when {
-            path == "~~~~" || path.startsWith("~~~~/") -> directory + path.removePrefix("~~~~")
-            path == "~~~" || path.startsWith("~~~/") -> CmmSettings.getInstance(file.project).temporaryDirectory.takeIf { it.isNotBlank() }?.replace('\\', '/')?.trimEnd('/')?.plus(path.removePrefix("~~~"))
-            path == "~~" || path.startsWith("~~/") -> CmmSettings.getInstance(file.project).systemDirectory.takeIf { it.isNotBlank() }?.replace('\\', '/')?.trimEnd('/')?.plus(path.removePrefix("~~"))
-            path.startsWith('~') -> null
-            path.startsWith('/') || Regex("^[A-Za-z]:/.*").matches(path) -> path
-            else -> "$directory/$path"
-        }
+        if (value.isEmpty()) return directory
+        val project = file.project
+        val settings = CmmSettings.getInstance(project)
+        return CmmNavigationData.expandedPath(directory, value,
+            settings.resolvedSystemDirectory(project), settings.resolvedTemporaryDirectory(project))
     }
     internal fun renamed(old: String, newName: String, macro: Boolean): String {
         val name = newName.removePrefix("&(").removeSuffix(")").removePrefix("&")

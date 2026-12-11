@@ -46,7 +46,7 @@ class CmmQuoteHandler : QuoteHandler {
     }
 }
 
-class CmmTemplateContextType : TemplateContextType("Lauterbach TRACE32® PRACTICE") {
+class CmmTemplateContextType : TemplateContextType("CMM Scripts") {
     override fun isInContext(context: TemplateActionContext): Boolean {
         if (context.file !is CmmFile) return false
         val offset = context.startOffset
@@ -56,7 +56,7 @@ class CmmTemplateContextType : TemplateContextType("Lauterbach TRACE32® PRACTIC
 }
 
 class CmmColorSettingsPage : ColorSettingsPage {
-    override fun getDisplayName() = "Lauterbach TRACE32® PRACTICE"
+    override fun getDisplayName() = "CMM Scripts"
     override fun getIcon() = CmmFileType.INSTANCE.icon
     override fun getHighlighter() = CmmSyntaxHighlighter()
     override fun getDemoText() = """

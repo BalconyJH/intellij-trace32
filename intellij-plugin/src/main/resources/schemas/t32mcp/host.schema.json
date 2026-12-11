@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "t32mcp host configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "host", "repositories"],
+  "properties": {
+    "schema": { "const": "t32mcp.host/v1" },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["execution_policy", "request_timeout_seconds"],
+      "properties": {
+        "execution_policy": { "enum": ["unrestricted", "scripts", "strict"] },
+        "request_timeout_seconds": { "type": "integer", "minimum": 1 },
+        "read_only": { "type": "boolean", "default": false }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifest", "enabled"],
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "description": "Relative manifest paths resolve from the t32mcp working directory."
+          },
+          "enabled": { "type": "boolean" },
+          "command": { "type": ["string", "null"] },
+          "cwd": { "type": ["string", "null"] },
+          "args": {
+            "type": ["array", "null"],
+            "description": "Replaces the manifest argument list.",
+            "items": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" }
+          },
+          "env": { "type": "object", "additionalProperties": { "type": "string" } },
+          "tool_prefix": { "type": ["string", "null"], "maxLength": 64, "pattern": "^(?:[a-zA-Z0-9._-]*__)?$" },
+          "startup_timeout_ms": { "type": ["integer", "null"], "minimum": 0 },
+          "call_timeout_ms": { "type": ["integer", "null"], "minimum": 0 },
+          "max_frame_bytes": { "type": ["integer", "null"], "minimum": 1, "maximum": 16777216 }
+        }
+      }
+    }
+  }
+}

@@ -6,18 +6,19 @@
 | --- | --- |
 | Plugin | `io.github.balconyjh.trace32`, version from `pluginVersion` in `gradle.properties` |
 | IDE | CLion 2026.3 / IntelliJ Platform `263.*` |
-| Default public SDK | `CL-263.7307.35`, configured by `platformVersion` |
-| Local integration SDK | `CL-263.7307.209`; selectable with `localPlatformPath` |
+| Default public SDK | CLion 2026.3.1 (`CL-263.8311.200`), configured by `platformVersion` |
+| Local SDK selection | Use `localPlatformPath` for a matching installation. |
 | Build JDK / bytecode target | JDK 25 / JVM 25 |
 | Kotlin | 2.4.21, API level 2.2 |
 | Build | Gradle Wrapper and IntelliJ Platform Gradle Plugin 2.x |
 | Optional server | `t32ls` 0.14.2; installer supports Windows x64 and ARM64 |
-| Files | `.cmm`, `.CMM`, `.cmmt`, `.CMMT` |
+| Script files | `.cmm`, `.CMM`, `.cmmt`, `.CMMT` |
+| Startup configuration | `config.t32` and content-recognized `.t32` files, including uppercase extensions. Custom filenames are identified from the first 8 KiB. |
+| JSON editing | t32mcp host configurations, repository manifests and target configurations in IDEs with JSON support |
 
 The descriptor limits compatibility to `263.*`. Shared APIs do not establish
 compatibility with IDEA, other JetBrains products, or different platform builds.
-The local and downloadable SDKs are distinct builds; verification must identify
-which one was used.
+Verification reports identify the SDK build used.
 
 Gradle supplies Unix and Windows launchers. The CI core matrix includes Windows
 and Linux, while the full hosted plugin workflow uses Windows. A workflow

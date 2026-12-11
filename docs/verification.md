@@ -1,9 +1,33 @@
 # Verification record
 
-This record covers the Gradle multi-module migration, verified on 2026-11-10
-on Windows x64. Results below come from the replacement Gradle build.
+## T32 startup configuration editing (2026-12-11)
+
+The Windows x64 build passed 27 core tests and 37 plugin tests on the installed
+CLion 2026.3.1 SDK (`CL-263.8311.200`). The IDE fixtures covered custom file
+names, exclusion of license files, restartable highlighting, column-one comments
+and completion across section boundaries. Plugin Verifier reported `Compatible`.
+The distribution passed the publication guard. Its SHA-256 is
+`28dde2ca165ffb6510808bb17c91156c96426f2a706118c9195f717f866c6a01`.
+
+## CMM settings and t32mcp configuration support
+
+On 2026-12-11, the Windows x64 build used the public CLion 2026.3.1 SDK
+(`CL-263.8311.200`) with strict Gradle dependency verification.
+
+| Check | Recorded result |
+| --- | --- |
+| Core and plugin tests | 27 core tests and 34 plugin tests passed, including real IDE JSON associations and field completion |
+| t32ls 0.14.2 | All 9 protocol smoke checks passed |
+| Publication checks | 14 guard tests passed and the source and distribution checks passed |
+| Installable ZIP | Contains host, repository and target JSON schemas and the searchable settings index for CMM Scripts and t32ls |
+| Plugin Verifier | Reported `Compatible` on `CL-263.8311.200` and `CL-263.7307.35` |
+
+The SHA-256 of this local `trace32-toolkit-0.2.0.zip` is
+`831a55ac22178049a889bdaa955e14b2dc1b88a20f265c22bd3f49f3d9b6de25`.
 
 ## Migration checks
+
+The original Gradle migration was verified on 2026-11-10 on Windows x64.
 
 | Check | Recorded result |
 | --- | --- |
@@ -50,7 +74,7 @@ definitions, configured system/temp path prefixes, references, folding,
 semantic tokens, document changes, and shutdown. It does not establish that a
 graphical IDE session or a target-debugging connection was exercised.
 
-## Verified artifact
+## Migration artifact (2026-11-10)
 
 - File: `intellij-plugin/build/distributions/trace32-toolkit-0.2.0.zip`
 - SHA-256: `f26491780ca89d794d81941432003d9b6dbeeea92220fd7899655d5ff2eafab9`
