@@ -15,6 +15,7 @@
 | Script files | `.cmm`, `.CMM`, `.cmmt`, `.CMMT` |
 | Startup configuration | `config.t32` and content-recognized `.t32` files, including uppercase extensions. Custom filenames are identified from the first 8 KiB. |
 | JSON editing | t32mcp host configurations, repository manifests and target configurations in IDEs with JSON support |
+| MCP tools | CLion's bundled MCP Server and a separately installed t32mcp executable that supports stdio and `--config` |
 
 The descriptor limits compatibility to `263.*`. Shared APIs do not establish
 compatibility with IDEA, other JetBrains products, or different platform builds.

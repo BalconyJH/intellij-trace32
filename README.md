@@ -23,7 +23,7 @@ The plugin targets CLion 2026.3 (IntelliJ Platform `263.*`). The project records
 
 The plugin completes commands from its own curated catalog, analyzes macros and script calls statically, and formats indentation. See [analysis limits](docs/compatibility.md#analysis-limits).
 
-The current scope is editing and language analysis. Script execution, probe connections, target control, and debug-adapter support are tracked in the [roadmap](docs/roadmap.md).
+Native editing works offline. For external MCP clients, CLion can also expose tools from a separately installed `t32mcp` host.
 
 ## Install and try it
 
@@ -64,7 +64,15 @@ For cross-file navigation, install `t32ls`. Under **Settings > Languages & Frame
 
 The same settings page lets you map `~~` and `~~~` to script directories for native path completion and navigation. Choose **Use project root** to resolve a prefix from the project root. `~~~~` always uses the current script directory.
 
-## Editing t32mcp configuration
+## Using t32mcp with CLion's MCP Server
+
+1. In **Settings > MCP Server**, enable the built-in server and configure your external client.
+2. In its **t32mcp** child page, select **Expose t32mcp tools**, the installed executable, and a host configuration (`t32mcp.config.json`). Apply the settings. These choices are local to this IDE installation.
+3. Restart CLion after changing the tool inventory, then reconnect the client. Under **MCP Server > Exposed Tools**, choose which `t32mcp_` tools clients can use.
+
+The bridge starts the host over stdio with `--config` and uses the selected file's directory as the working directory. The host controls execution policy and which child tools are available. The separate `t32ls` language server stays under **Languages & Frameworks > CMM Scripts**.
+
+### Editing t32mcp configuration
 
 Open `t32mcp.config.json` (host composition), `t32mcp.repo.json` (repository manifest), or `t32mcp.target.json` (target capabilities) in the JSON editor for field completion and schema validation. The host example `t32mcp.config.example.json` is also recognized. Configuring t32ls is independent of editing these files.
 

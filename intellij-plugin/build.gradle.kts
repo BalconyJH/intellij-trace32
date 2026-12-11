@@ -28,6 +28,7 @@ dependencies {
             clion(platformVersion)
         }
         bundledPlugin("com.intellij.modules.json")
+        bundledPlugin("com.intellij.mcpServer")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier(libs.versions.plugin.verifier)
     }

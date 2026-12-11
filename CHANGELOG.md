@@ -6,6 +6,8 @@ Notable user-facing changes are recorded here. A version listed as unreleased is
 
 ### Added
 
+- Optional t32mcp stdio bridge under CLion's MCP Server settings, with per-tool exposure controls.
+
 - Native PRACTICE editing for `.cmm` and `.cmmt`, including uppercase extensions.
 - Contextual command, function, option, macro, label, and script-path completion.
 - Curated documentation, parameter hints, structure view, project symbol indexing, and static script call hierarchies.

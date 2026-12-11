@@ -1,0 +1,7 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <applicationConfigurable parentId="com.intellij.mcpserver.settings" id="io.github.balconyjh.trace32.mcp.settings"
+                             displayName="t32mcp" instance="io.github.balconyjh.trace32.mcp.T32McpConfigurable"/>
+    <mcpServer.mcpToolsProvider implementation="io.github.balconyjh.trace32.mcp.T32McpToolsProvider"/>
+  </extensions>
+</idea-plugin>

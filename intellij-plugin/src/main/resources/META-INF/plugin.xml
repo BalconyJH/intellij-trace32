@@ -15,6 +15,7 @@
   <depends>com.intellij.modules.platform</depends>
   <depends optional="true" config-file="cmm-lsp.xml">com.intellij.modules.lsp</depends>
   <depends optional="true" config-file="t32mcp-json.xml">com.intellij.modules.json</depends>
+  <depends optional="true" config-file="t32mcp-server.xml">com.intellij.mcpServer</depends>
   <extensions defaultExtensionNs="com.intellij">
     <fileType name="T32 Startup Configuration" language="T32Config" implementationClass="io.github.balconyjh.trace32.config.T32ConfigFileType" fieldName="INSTANCE" fileNames="config.t32;CONFIG.T32"/>
     <fileTypeDetector implementation="io.github.balconyjh.trace32.config.T32ConfigDetector"/>
