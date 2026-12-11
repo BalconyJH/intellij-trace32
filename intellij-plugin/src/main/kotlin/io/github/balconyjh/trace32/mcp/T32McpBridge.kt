@@ -112,7 +112,7 @@ internal class T32McpConnection(scope: CoroutineScope, command: ProcessBuilder) 
 
     private val job = scope.launch(Dispatchers.IO) {
         var process: Process? = null
-        val client = Client(Implementation(name = "CMM Scripts", version = "1"))
+        val client = Client(Implementation(name = "T32 Integration", version = "1"))
         try {
             val host = command.start()
             process = host

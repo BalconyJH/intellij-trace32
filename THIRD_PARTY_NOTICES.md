@@ -10,11 +10,6 @@ trademark of Lauterbach GmbH. Product names identify the software this project
 supports; they do not indicate ownership of, or official status within, that
 product. This repository does not redistribute vendor logos or manuals.
 
-The IntelliJ plugin descriptor uses the name `Toolkit for Lauterbach TRACE32`
-because the platform's plugin-name validation does not accept the registered
-trademark symbol. The description, interface, and documentation retain the
-full Lauterbach TRACE32® attribution.
-
 CLion, IntelliJ IDEA, and other JetBrains product names belong to their respective
 owners. Current compatibility is limited to the versions documented in
 [compatibility](docs/compatibility.md).

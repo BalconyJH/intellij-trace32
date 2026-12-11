@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a focused enhancement to Toolkit for Lauterbach TRACE32®.
+description: Propose a focused enhancement to the plugin.
 body:
   - type: textarea
     id: problem

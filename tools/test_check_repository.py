@@ -79,7 +79,7 @@ class PublicationChecks(unittest.TestCase):
         self.assertTrue(check_archive(archive({"toolkit/lib/plugin.jar": jar}), "plugin.zip"))
 
     def test_clean_nested_distribution_is_accepted(self):
-        jar = archive({"META-INF/plugin.xml": "Toolkit for Lauterbach TRACE32®"})
+        jar = archive({"META-INF/plugin.xml": "<idea-plugin><name>T32 Integration</name></idea-plugin>"})
         self.assertEqual(check_archive(archive({"toolkit/lib/plugin.jar": jar}), "plugin.zip"), [])
 
     def test_test_classes_and_extra_runtime_are_rejected(self):

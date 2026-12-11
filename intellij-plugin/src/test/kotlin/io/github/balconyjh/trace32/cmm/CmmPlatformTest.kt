@@ -83,7 +83,7 @@ class CmmPlatformTest : BasePlatformTestCase() {
         val plugin = checkNotNull(PluginManagerCore.getPlugin(PluginId.getId("io.github.balconyjh.trace32"))) {
             "The plugin descriptor must be loaded by the platform"
         }
-        assertEquals("Toolkit for Lauterbach TRACE32", plugin.name)
+        assertEquals("T32 Integration", plugin.name)
         for (name in listOf("script.cmm", "SCRIPT.CMM", "template.cmmt", "TEMPLATE.CMMT")) {
             assertSame(name, CmmFileType.INSTANCE, FileTypeRegistry.getInstance().getFileTypeByFileName(name))
         }

@@ -1,14 +1,12 @@
 <idea-plugin>
   <id>io.github.balconyjh.trace32</id>
-  <name>Toolkit for Lauterbach TRACE32</name>
+  <name>T32 Integration</name>
   <vendor email="73932916+BalconyJH@users.noreply.github.com" url="https://github.com/BalconyJH/intellij-trace32">BalconyJH</vendor>
   <description><![CDATA[
-    Kotlin-based editing support for Lauterbach TRACE32® PRACTICE (.cmm/.cmmt):
-    syntax highlighting, contextual completion, documentation, parameter hints,
-    structure and symbol navigation, static script call hierarchy, comments and folding,
-    indentation formatting, local usages and rename with conflict checks.
-    Optional native LSP integration with a separately installed t32ls server.
-    Startup configuration (.t32) editing includes syntax highlighting, section-aware completion and line comments.<br/><br/>
+    Edit PRACTICE scripts and .t32 startup files in CLion, and connect a local
+    t32mcp host to CLion's MCP Server. The editor supports .cmm and .cmmt scripts
+    for Lauterbach TRACE32® with contextual completion, documentation, navigation,
+    a static call hierarchy, and local rename. Connect t32ls for cross-file navigation.<br/><br/>
     Unofficial community project. Not affiliated with or endorsed by Lauterbach GmbH.<br/>
     TRACE32® is a registered trademark of Lauterbach GmbH.
   ]]></description>

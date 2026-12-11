@@ -1,6 +1,6 @@
 # Security
 
-Toolkit for Lauterbach TRACE32® currently provides local editing and language analysis. It does not include target-control or script-execution features.
+The plugin provides local editing and language analysis. Its optional MCP integration exposes tools from the configured t32mcp host.
 
 ## Reporting a vulnerability
 

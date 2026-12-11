@@ -1,6 +1,6 @@
 # Architecture
 
-Toolkit for Lauterbach TRACE32® combines native IntelliJ language support with an
+The plugin combines native IntelliJ language support with an
 optional language server. Native editing works without a server process or a
 Lauterbach TRACE32® installation.
 

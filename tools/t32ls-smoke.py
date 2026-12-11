@@ -159,7 +159,7 @@ def main():
                         "modifier", "comment", "string", "number", "regexp", "operator", "decorator"
                     ], "tokenModifiers": ["declaration", "definition", "readonly", "static", "deprecated", "abstract", "async", "modification", "documentation", "defaultLibrary"], "formats": ["relative"]}
                 }},
-                "clientInfo": {"name": "Toolkit for Lauterbach TRACE32® protocol smoke", "version": "1"},
+                "clientInfo": {"name": "T32 Integration protocol smoke", "version": "1"},
             })
             capabilities = result["capabilities"]
             for capability in ("definitionProvider", "referencesProvider", "foldingRangeProvider", "semanticTokensProvider"):

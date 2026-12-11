@@ -1,6 +1,6 @@
 # Optional language server
 
-[t32ls](https://github.com/xasc/t32-language-server) analyzes Lauterbach TRACE32® PRACTICE scripts through the Language Server Protocol. It provides definition navigation, references, semantic highlighting, and folding. Toolkit for Lauterbach TRACE32® uses its navigation and semantic capabilities and retains native folding.
+[t32ls](https://github.com/xasc/t32-language-server) analyzes Lauterbach TRACE32® PRACTICE scripts through the Language Server Protocol. It provides definition navigation, references, semantic highlighting, and folding. The plugin uses its navigation and semantic capabilities and retains native folding.
 
 The server does not operate Lauterbach TRACE32®, connect to target hardware, or execute a PRACTICE script. Installing or enabling it does not add a debugger.
 

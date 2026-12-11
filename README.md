@@ -1,9 +1,9 @@
-# PRACTICE script editing for CLion
+# T32 Integration
 
 > [!IMPORTANT]
 > BalconyJH maintains this unofficial community plugin independently of Lauterbach GmbH and JetBrains. Neither company sponsors or endorses the project.
 
-Use the plugin to edit PRACTICE scripts (`.cmm` and `.cmmt`) for Lauterbach TRACE32® in CLion. It provides syntax highlighting, completion, navigation, and local refactoring. It also recognizes `.t32` startup configurations and provides JSON schema validation for t32mcp configuration files. For cross-file definitions and references, you can connect the plugin to [t32ls](https://github.com/xasc/t32-language-server).
+Edit PRACTICE scripts and `.t32` startup files in CLion, and connect a local `t32mcp` host to CLion's MCP Server. The editor supports `.cmm` and `.cmmt` scripts for Lauterbach TRACE32®. For cross-file definitions and references, connect [t32ls](https://github.com/xasc/t32-language-server).
 
 The plugin targets CLion 2026.3 (IntelliJ Platform `263.*`). The project records the SDK builds it has tested. See the [compatibility guide](docs/compatibility.md) and [verification record](docs/verification.md).
 
@@ -23,13 +23,13 @@ The plugin targets CLion 2026.3 (IntelliJ Platform `263.*`). The project records
 
 The plugin completes commands from its own curated catalog, analyzes macros and script calls statically, and formats indentation. See [analysis limits](docs/compatibility.md#analysis-limits).
 
-Native editing works offline. For external MCP clients, CLion can also expose tools from a separately installed `t32mcp` host.
+Native editing works offline.
 
 ## Install and try it
 
 1. Download the `trace32-toolkit` artifact for your version tag. After the project's release checks pass, its workflow submits the same ZIP to JetBrains Marketplace for review. Use a branch or pull request build for a development version. [Tagged release runs](https://github.com/BalconyJH/intellij-trace32/actions/workflows/release.yml) · [Development builds](https://github.com/BalconyJH/intellij-trace32/actions/workflows/ci.yml)
 2. Extract the downloaded artifact once and [verify the plugin ZIP's SHA-256](docs/releasing.md#install-or-roll-back). Keep the inner ZIP intact.
-3. In CLion, open **Settings > Plugins > Install Plugin from Disk**, select `trace32-toolkit-<version>.zip`, and restart the IDE. The plugin appears as **Toolkit for Lauterbach TRACE32**.
+3. In CLion, open **Settings > Plugins > Install Plugin from Disk**, select `trace32-toolkit-<version>.zip`, and restart the IDE. The plugin appears as **T32 Integration**.
 4. Open [examples/editor-demo.cmm](examples/editor-demo.cmm) to explore completion, navigation, documentation, and refactoring.
 
 For a local build, select the ZIP in `intellij-plugin/build/distributions/` directly. If an older development copy of this plugin is installed, remove it before installing the new one to avoid duplicate file associations.

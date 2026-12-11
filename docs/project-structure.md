@@ -1,6 +1,6 @@
 # Project structure
 
-Toolkit for Lauterbach TRACE32® uses a Gradle Kotlin DSL build with two modules.
+The project uses a Gradle Kotlin DSL build with two modules.
 The layout separates language analysis from IntelliJ integration and exposes
 standard tasks for testing, sandbox development, packaging, and verification.
 

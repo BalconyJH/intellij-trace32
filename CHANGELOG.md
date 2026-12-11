@@ -20,7 +20,7 @@ Notable user-facing changes are recorded here. A version listed as unreleased is
 ### Changed
 
 - Moved all production language-support code to Kotlin.
-- Adopted the public name **Toolkit for Lauterbach TRACE32®** and plugin ID `io.github.balconyjh.trace32`.
+- Renamed the plugin to **T32 Integration** in Marketplace and CLion. Existing installations use the same plugin ID, `io.github.balconyjh.trace32`.
 - Removed dependencies on an external development workspace and machine-specific project configuration.
 - Replaced manual compiler and archive scripts with Gradle Kotlin DSL and the IntelliJ Platform Gradle Plugin.
 - Split the IDE-independent language core and IntelliJ integration into `practice-core` and `intellij-plugin` modules.
@@ -31,7 +31,6 @@ Notable user-facing changes are recorded here. A version listed as unreleased is
 
 - Formatter blank-line preservation no longer overflows platform spacing calculations.
 - Macro and label completion consistently respects PRACTICE symbol case sensitivity.
-- The plugin descriptor uses a validator-compatible name while descriptions and documentation preserve the registered trademark attribution.
 - Script-path completion and navigation now recognize actual command or event-action positions.
 - Local rename rejects conflicting declarations and reference capture before modifying text.
 - Repeated macro occurrences within one string are updated together during rename.
